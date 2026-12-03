@@ -8,6 +8,8 @@ const SessionHistory = ({ user, onBack }) => {
   const [teachers, setTeachers] = useState([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [currentReport, setCurrentReport] = useState(user?.report ?? null);
+  const [reportRetryCount, setReportRetryCount] = useState(0);
   const [teacherName, setTeacherName] = useState('');
   const [teacherUsername, setTeacherUsername] = useState('');
   const [teacherPassword, setTeacherPassword] = useState('');
@@ -18,6 +20,56 @@ const SessionHistory = ({ user, onBack }) => {
   const API_URL = import.meta.env.VITE_API_URL || '';
 
   useEffect(() => {
+    async function loadCurrentReport() {
+      if (user?.report) {
+        setCurrentReport(user.report);
+        setLoading(false);
+        return;
+      }
+
+      if (!user?.sessionId) {
+        setErrorMessage('לא נמצא מפגש פעיל להצגת התוצאות.');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${API_URL}/api/SessionRoutes/Sessions/${user.sessionId}/grade`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+            }
+          }
+        );
+        const responseText = await response.text();
+        let data;
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          throw new Error('שרת הדירוג לא זמין או שעדיין לא הופעל מחדש.');
+        }
+
+        if (!response.ok || !data.report) {
+          throw new Error(data.message || 'לא ניתן להפיק דוח למבחן זה.');
+        }
+
+        setCurrentReport(data.report);
+      } catch (error) {
+        setErrorMessage(
+          error instanceof Error ? error.message : 'לא ניתן להפיק דוח למבחן זה.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (user?.view === 'current-result') {
+      loadCurrentReport();
+      return;
+    }
+
     async function generateStudentReport(student) {
       if (!student?.lastSessionId) return;
       const retryKey = `report-retry-${student.lastSessionId}`;
@@ -122,7 +174,7 @@ const SessionHistory = ({ user, onBack }) => {
     }
 
     loadResults();
-  }, [user?.role]);
+  }, [user?.role, user?.view, user?.sessionId, user?.report, reportRetryCount]);
 
   async function handleAddTeacher(event) {
     event.preventDefault();
@@ -160,6 +212,67 @@ const SessionHistory = ({ user, onBack }) => {
     } catch (error) {
       setFormMessage(error instanceof Error ? error.message : 'אירעה שגיאה בהוספת מורה');
     }
+  }
+
+  if (user?.view === 'current-result') {
+    return (
+      <main className="session-history" dir="rtl">
+        <header className="session-history-header">
+          <h1>תוצאות הבחינה</h1>
+          <button
+            type="button"
+            className="access-denied-back-button"
+            onClick={onBack}
+          >
+            חזרה לכניסה
+          </button>
+        </header>
+
+        <section className="student-record">
+          <h2>{user.studentName || 'תלמיד/ה'}</h2>
+          {loading && <p role="status">מפיק ציון ומשוב למבחן...</p>}
+          {errorMessage && <p role="alert">{errorMessage}</p>}
+          {errorMessage && (
+            <button
+              type="button"
+              className="button-end"
+              onClick={() => {
+                setErrorMessage('');
+                setLoading(true);
+                setReportRetryCount((count) => count + 1);
+              }}
+            >
+              ניסיון נוסף
+            </button>
+          )}
+          {currentReport && (
+            <>
+              <p><strong>ציון:</strong> {currentReport.score ?? 0}</p>
+              {currentReport.explanation && <p>{currentReport.explanation}</p>}
+              {Array.isArray(currentReport.improvements) && currentReport.improvements.length > 0 && (
+                <>
+                  <h3>מה כדאי לשפר</h3>
+                  <ul>
+                    {currentReport.improvements.map((item, index) => (
+                      <li key={`improvement-${index}`}>{item}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {currentReport.encouragement && <p>{currentReport.encouragement}</p>}
+              {Array.isArray(currentReport.items) && currentReport.items.map((item, index) => (
+                <p key={`item-${index}`}>
+                  {item?.item || 'סעיף'}: {item?.accuracy ?? 0}%
+                  {Array.isArray(item?.improvements) && item.improvements.length > 0
+                    ? ` | ${item.improvements.join(', ')}`
+                    : ''}
+                </p>
+              ))}
+            </>
+          )}
+        </section>
+      </main>
+    );
   }
 
   return (

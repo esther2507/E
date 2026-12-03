@@ -144,9 +144,9 @@ const WordToImage = ({ onComplate, sessionId }) => {
     const activeGroup = groups[currentGroupIndex] || groups[0];
     const currentQuestion = activeGroup.questions[currentQuestionIndex] || activeGroup.questions[0];
     const sizeOptionScales = [
-        [0.72, 1.15, 0.82],
-        [0.78, 1.15, 0.52],
-        [1.12, 0.62, 0.88]
+        [0.9, 1.15, 0.65],
+        [0.65, 1.15, 0.9],
+        [1.15, 0.65, 0.9]
     ];
 
     const handleSelect = async (option) => {

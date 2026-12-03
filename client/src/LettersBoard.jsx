@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState } from 'react';
-import { lettersOrdered, lettersRandom } from '../../src/data/readingData';
+import { lettersOrdered, lettersRandom } from './data/readingData';
 import ReadingResponsePanel from './ReadingResponsePanel';
 import './LettersBoard.css';
 

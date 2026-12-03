@@ -19,6 +19,7 @@ const allHebrewMarks = [
 ];
 
 const marksByPart = {
+  letters: ['\u05BC'],
   combos: ['\u05B4', '\u05B5', '\u05B6', '\u05B7', '\u05B8', '\u05B9', '\u05BC', '\u05C1'],
   nonwords: ['\u05B0', '\u05B2', '\u05B4', '\u05B6', '\u05B7', '\u05B8', '\u05B9', '\u05BC', '\u05C1', '\u05C2'],
 };
@@ -37,7 +38,6 @@ const ReadingResponsePanel = ({
   
   const API_URL = import.meta.env.VITE_API_URL || '';
 
-  const showNikudButtons = part !== 'letters';
   const marksForPart = marksByPart[part];
   const hebrewMarks = marksForPart
     ? allHebrewMarks.filter(({ mark }) => marksForPart.includes(mark))
@@ -130,26 +130,22 @@ const ReadingResponsePanel = ({
               rows={3}
               required
             />
-            {showNikudButtons && (
-              <>
-                <span className="reading-response-mark-label">הוספת ניקוד:</span>
-                <div className="reading-response-mark-buttons">
-                  {hebrewMarks.map(({ label, mark }) => (
-                    <button
-                      type="button"
-                      className="reading-response-mark-button"
-                      key={label}
-                      title={label}
-                      aria-label={`הוספת ${label}`}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => insertMark(mark)}
-                    >
-                      {'\u25CC'}{mark}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+            <span className="reading-response-mark-label">הוספת ניקוד:</span>
+            <div className="reading-response-mark-buttons">
+              {hebrewMarks.map(({ label, mark }) => (
+                <button
+                  type="button"
+                  className="reading-response-mark-button"
+                  key={label}
+                  title={label}
+                  aria-label={`הוספת ${label}`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => insertMark(mark)}
+                >
+                  {'\u25CC'}{mark}
+                </button>
+              ))}
+            </div>
             <button type="submit" disabled={isSaving}>
               {isSaving ? 'שומר...' : 'שמירת תשובה'}
             </button>

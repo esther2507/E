@@ -1,5 +1,5 @@
 import React from 'react';
-import { combosBoards } from '../../src/data/readingData';
+import { combosBoards } from './data/readingData';
 import { useState } from 'react';
 import ReadingResponsePanel from './ReadingResponsePanel';
 import './CombosBoard.css';

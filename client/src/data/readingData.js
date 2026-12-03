@@ -1,4 +1,3 @@
-
 export const lettersOrdered = [
   "א", "בּ", "ב", "ג", "ד",
   "ה", "ו", "ז", "ח", "ט",

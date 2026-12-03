@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState } from 'react';
-import { nonwordsBoards } from '../../src/data/readingData';
+import { nonwordsBoards } from './data/readingData';
 import ReadingResponsePanel from './ReadingResponsePanel';
 import './NonwordsBoard.css';
 

@@ -17,7 +17,17 @@ function App() {
 
   function handleLogout() {
     localStorage.removeItem('accessToken');
+    setStage('word');
+    setCompletionError('');
+    setIsCompleting(false);
     setUser(null);
+  }
+
+  function handleLoginSuccess(nextUser) {
+    setStage('word');
+    setCompletionError('');
+    setIsCompleting(false);
+    setUser(nextUser);
   }
 
   async function handleCompleteExam() {
@@ -42,7 +52,7 @@ function App() {
 
       setUser({
         ...user,
-        view: 'results',
+        view: 'current-result',
         report: data.report,
         gradingError: data.gradingError
       });
@@ -56,7 +66,7 @@ function App() {
   }
 
   if (!user) {
-    return <Login onSuccess={setUser} />;
+    return <Login onSuccess={handleLoginSuccess} />;
   }
 
   if (!['teacher', 'admin'].includes(user.role)) {
@@ -70,7 +80,7 @@ function App() {
     );
   }
 
-  if (user.role === 'admin' || user.view === 'results') {
+  if (user.role === 'admin' || ['results', 'current-result'].includes(user.view)) {
     return <SessionHistory user={user} onBack={handleLogout} />;
   }
 
