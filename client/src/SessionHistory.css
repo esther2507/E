@@ -170,6 +170,16 @@
   font-weight: 400;
 }
 
+.teacher-group td details > summary {
+  display: list-item;
+  list-style-type: disclosure-closed;
+  cursor: pointer;
+}
+
+.teacher-group td details[open] > summary {
+  list-style-type: disclosure-open;
+}
+
 .teacher-group > .session-history-table-wrap,
 .teacher-group > .session-history-empty {
   width: 100%;
