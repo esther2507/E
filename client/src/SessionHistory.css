@@ -154,7 +154,7 @@
   background: #fff;
 }
 
-.teacher-group summary {
+.teacher-group > summary {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -164,7 +164,7 @@
   cursor: pointer;
 }
 
-.teacher-group summary span {
+.teacher-group > summary span {
   color: #64748b;
   font-size: 14px;
   font-weight: 400;

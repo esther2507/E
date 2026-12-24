@@ -140,27 +140,40 @@ const SessionHistory = ({ user, onBack }) => {
 
         if (isAdmin) {
           setTeachers(Array.isArray(data) ? data : []);
-        } else {
-          setStudents(Array.isArray(data) ? data : []);
-          const studentsNeedingReports = (Array.isArray(data) ? data : []).filter(
-            (student) => !student.report && student.lastSessionId
-          );
-          if (studentsNeedingReports.length) {
-            setReportStatuses(Object.fromEntries(
-              studentsNeedingReports.map((student) => [student.studentId, 'מפיק ציון ומשוב...'])
-            ));
-            (async () => {
-              for (const student of studentsNeedingReports) {
-                if (pendingReports.current.has(student.lastSessionId)) continue;
-                pendingReports.current.add(student.lastSessionId);
-                try {
-                  await generateStudentReport(student);
-                } finally {
-                  pendingReports.current.delete(student.lastSessionId);
-                }
+        }
+
+        const summaryResponse = isAdmin
+          ? await fetch(`${API_URL}/api/StudentRoutes/summary`, {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+            }
+          })
+          : response;
+        const summary = isAdmin ? await summaryResponse.json() : data;
+
+        if (!summaryResponse.ok) {
+          throw new Error(summary.message || 'לא ניתן לטעון את התלמידים');
+        }
+
+        setStudents(Array.isArray(summary) ? summary : []);
+        const studentsNeedingReports = (Array.isArray(summary) ? summary : []).filter(
+          (student) => !student.report && student.lastSessionId
+        );
+        if (studentsNeedingReports.length) {
+          setReportStatuses(Object.fromEntries(
+            studentsNeedingReports.map((student) => [student.studentId, 'מפיק ציון ומשוב...'])
+          ));
+          (async () => {
+            for (const student of studentsNeedingReports) {
+              if (pendingReports.current.has(student.lastSessionId)) continue;
+              pendingReports.current.add(student.lastSessionId);
+              try {
+                await generateStudentReport(student);
+              } finally {
+                pendingReports.current.delete(student.lastSessionId);
               }
-            })();
-          }
+            }
+          })();
         }
       } catch (error) {
         setErrorMessage(
@@ -324,11 +337,47 @@ const SessionHistory = ({ user, onBack }) => {
                       const sessions = Array.isArray(student?.sessions) ? student.sessions : [];
                       const completedSessions = sessions.filter((session) => session?.status === 'completed');
                       const lastSession = completedSessions.sort((first, second) => new Date(second?.completedAt || second?.startedAt || 0) - new Date(first?.completedAt || first?.startedAt || 0))[0];
-                      const displayScore = lastSession?.report?.score ?? student?.score ?? 'אין ציון';
+                      const studentSummary = students.find((summary) =>
+                        String(summary?.studentId) === String(student?._id)
+                      );
+                      const report = studentSummary?.report || {};
+                      const displayScore = studentSummary?.score ?? lastSession?.report?.score ?? student?.score ?? 'אין ציון';
                       const displayDate = lastSession?.completedAt ? new Date(lastSession.completedAt).toLocaleDateString('he-IL') : 'אין בחינה';
                       return (
                         <tr key={student?._id || Math.random()}>
-                          <td>{student?.Studentname || 'תלמיד/ה'}</td>
+                          <td>
+                            <details>
+                              <summary>{student?.Studentname || 'תלמיד/ה'}</summary>
+                              {report.explanation ? (
+                                <section aria-label={`משוב עבור ${student?.Studentname || 'תלמיד/ה'}`}>
+                                  <p>{report.explanation}</p>
+                                  {Array.isArray(report.improvements) && report.improvements.length > 0 && (
+                                    <>
+                                      <h3>מה כדאי לשפר</h3>
+                                      <ul>
+                                        {report.improvements.map((item, index) => (
+                                          <li key={`admin-imp-${student?._id}-${index}`}>{item}</li>
+                                        ))}
+                                      </ul>
+                                    </>
+                                  )}
+                                  {report.encouragement && <p>{report.encouragement}</p>}
+                                  {Array.isArray(report.items) && report.items.map((item, index) => (
+                                    <p key={`admin-item-${student?._id}-${index}`}>
+                                      {item?.item || 'סעיף'}: {item?.accuracy ?? 0}%
+                                      {Array.isArray(item?.improvements) && item.improvements.length > 0
+                                        ? ` | ${item.improvements.join(', ')}`
+                                        : ''}
+                                    </p>
+                                  ))}
+                                </section>
+                              ) : (
+                                <p role="status">
+                                  {reportStatuses[studentSummary?.studentId] || 'לא נשמר דוח מפורט למבחן הזה.'}
+                                </p>
+                              )}
+                            </details>
+                          </td>
                           <td>{displayScore}</td>
                           <td>{completedSessions.length}</td>
                           <td>{displayDate}</td>
